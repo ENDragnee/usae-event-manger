@@ -1,0 +1,70 @@
+name: lumo
+
+services:
+  mongodb:
+    image: mongo:8.0.15
+    container_name: sports_mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ascii_sports
+      MONGO_INITDB_ROOT_PASSWORD: qazwsxedc
+      MONGO_INITDB_DATABASE: sports
+    ports:
+      - "27017:27017"
+    volumes:
+      - sports_monogodb_vol:/data/db
+    networks:
+      - sports_network
+
+  redis:
+    image: redis:8.2.1
+    container_name: sports_redis_db
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    #volumes:
+    #- lumo_redis_vol:/var/lib/redis/lumo
+    networks:
+      - sports_network
+
+  minio:
+    image: minio/minio:latest
+    container_name: sports_blob
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ascii_lumo_blob
+      MINIO_ROOT_PASSWORD: qazwsxedc
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - sports_blob:/data
+    command: server /data --console-address ":9001"
+    networks:
+      - sports_network
+
+  nextjs_app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lumo_container
+    restart: unless-stopped
+    env_file:
+      - .env.local
+    ports:
+      - "3000:3000"
+    networks:
+      - sports_network
+    depends_on:
+      - mongodb
+      - redis
+      - minio
+
+volumes:
+  sports_monogodb_vol:
+  sports_redis_vol:
+  sports_blob:
+
+networks:
+  sports_network:
+    driver: bridge
