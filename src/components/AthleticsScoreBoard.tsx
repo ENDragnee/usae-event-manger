@@ -5,7 +5,17 @@ import { useState, useEffect } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
-import TableSkeleton from "@/components/ui/TableSkeleton"
+import { Badge } from "@/components/ui/badge"
+import { Calendar, Timer, User } from "lucide-react"
+
+// Mock Skeleton for better UX
+const TableSkeleton = () => (
+  <div className="space-y-2 animate-pulse">
+    <div className="h-8 bg-slate-200 rounded w-full" />
+    <div className="h-8 bg-slate-100 rounded w-full" />
+    <div className="h-8 bg-slate-100 rounded w-full" />
+  </div>
+);
 
 type Match = {
   _id: string
@@ -29,8 +39,6 @@ const AthleticsScoreBoard: React.FC = () => {
   const [matches, setMatches] = useState<Match[]>([])
   const [selectedDistance, setSelectedDistance] = useState<string>("100m")
   const [selectedGender, setSelectedGender] = useState<string>("Male")
-  const [availableDistances, setAvailableDistances] = useState<string[]>([])
-  const [availableGenders, setAvailableGenders] = useState<string[]>([])
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
@@ -38,37 +46,24 @@ const AthleticsScoreBoard: React.FC = () => {
       try {
         setIsLoading(true)
         const response = await fetch("/api/athletic")
-        if (!response.ok) {
-          throw new Error("Failed to fetch data")
-        }
+        if (!response.ok) throw new Error("Failed to fetch data")
         const data: Match[] = await response.json()
         setMatches(data)
 
-        // Extract unique distances and genders from the data
-        const distances = [...new Set(data.map((match) => match.metadata.distance))]
-        const genders = [...new Set(data.map((match) => match.metadata.gender))]
-        
-        setAvailableDistances(distances)
-        setAvailableGenders(genders)
-
-        // Set initial selected values
-        if (distances.length > 0 && !selectedDistance) {
-          setSelectedDistance(distances[0])
-        }
-        if (genders.length > 0 && !selectedGender) {
-          setSelectedGender(genders[0])
+        // Auto-select first available options if not set
+        if (data.length > 0) {
+          const distances = [...new Set(data.map((m) => m.metadata.distance))]
+          if (!selectedDistance && distances.length > 0) setSelectedDistance(distances[0])
         }
       } catch (error) {
-        console.error("Error fetching athletics data:", error)
+        console.error("Error:", error)
       } finally {
         setIsLoading(false)
       }
     }
-
     fetchAthleticsData()
-  }, [selectedDistance, selectedGender])
+  }, []) // Remove dependencies to prevent infinite loops if logic changes
 
-  // Filter matches based on selected distance and gender
   const filteredMatches = matches.filter((match) => {
     const matchesDistance = !selectedDistance || match.metadata.distance === selectedDistance
     const matchesGender = !selectedGender || match.metadata.gender === selectedGender
@@ -81,84 +76,93 @@ const AthleticsScoreBoard: React.FC = () => {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center gap-4">
-        <Select onValueChange={(value) => setSelectedDistance(value)} defaultValue="100m">
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Select distance" />
-          </SelectTrigger>
-          <SelectContent>
-            {["100m", "200m", "400m", "4x100m", "4x400m", "800m", "1500m", "3000m"].map((distance, index) => (
-              <SelectItem key={`distance-${distance}-${index}`} value={distance}>
-                {distance}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+    <div className="space-y-6">
+      {/* Filters */}
+      <Card className="bg-slate-50 dark:bg-slate-900 border-none shadow-sm">
+        <CardContent className="p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-4 w-full sm:w-auto">
+            <Select onValueChange={setSelectedDistance} value={selectedDistance}>
+              <SelectTrigger className="w-[180px] bg-white dark:bg-slate-800">
+                <SelectValue placeholder="Distance" />
+              </SelectTrigger>
+              <SelectContent>
+                {["100m", "200m", "400m", "4x100m", "4x400m", "800m", "1500m", "3000m"].map((d) => (
+                  <SelectItem key={d} value={d}>{d}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-        <Select onValueChange={(value) => setSelectedGender(value)} defaultValue="Male">
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Select Gender" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="Male">Male</SelectItem>
-            <SelectItem value="Female">Female</SelectItem>
-          </SelectContent>
-        </Select>
-
-        <span className="text-sm text-gray-500">Showing {filteredMatches.length} matches</span>
-      </div>
+            <Select onValueChange={setSelectedGender} value={selectedGender}>
+              <SelectTrigger className="w-[180px] bg-white dark:bg-slate-800">
+                <SelectValue placeholder="Gender" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Male">Male</SelectItem>
+                <SelectItem value="Female">Female</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <span className="text-xs font-medium text-slate-500 uppercase tracking-wide">
+            {filteredMatches.length} Event(s) Found
+          </span>
+        </CardContent>
+      </Card>
 
       {isLoading ? (
-        <Card className="bg-secondary/5">
-          <CardHeader>
-            <CardTitle>Loading...</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <TableSkeleton />
-          </CardContent>
-        </Card>
+        <Card><CardContent className="p-6"><TableSkeleton /></CardContent></Card>
       ) : filteredMatches.length === 0 ? (
-        <Card className="bg-secondary/5">
-          <CardContent className="p-6">
-            <p className="text-center text-gray-500">No matches found for the selected filters</p>
-          </CardContent>
-        </Card>
+        <div className="text-center py-12 bg-white rounded-xl border border-dashed border-slate-300">
+          <p className="text-slate-500">No events found for this category.</p>
+        </div>
       ) : (
-        filteredMatches.map((match, index) => (
-          <Card key={match._id} className={`overflow-hidden ${index % 2 === 0 ? "bg-primary/5" : "bg-secondary/5"}`}>
-            <CardHeader>
-              <CardTitle>
-                {match.metadata.distance} ({match.metadata.gender}) - {new Date(match.metadata.date).toLocaleDateString()}
-              </CardTitle>
+        filteredMatches.map((match) => (
+          <Card key={match._id} className="overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader className="bg-slate-50/50 dark:bg-slate-900/50 border-b pb-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <CardTitle className="text-lg font-bold text-slate-800 dark:text-slate-100">
+                    {match.metadata.distance} Finals
+                  </CardTitle>
+                  <Badge variant="outline" className="ml-2">{match.metadata.gender}</Badge>
+                </div>
+                <div className="flex items-center text-sm text-slate-500 gap-4">
+                  <div className="flex items-center gap-1"><Calendar className="w-4 h-4" /> {new Date(match.metadata.date).toLocaleDateString()}</div>
+                  <div className="flex items-center gap-1"><Timer className="w-4 h-4" /> {match.metadata.startTime}</div>
+                </div>
+              </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-0">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[100px]">Position</TableHead>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Result</TableHead>
-                    <TableHead className="text-right">Status</TableHead>
+                  <TableRow className="bg-transparent hover:bg-transparent">
+                    <TableHead className="w-[80px] text-center">Rank</TableHead>
+                    <TableHead>Athlete</TableHead>
+                    <TableHead>Time/Score</TableHead>
+                    <TableHead className="text-right pr-6">Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {match.enrichedResults
                     .sort((a, b) => timeToSeconds(a.score) - timeToSeconds(b.score))
                     .map((result, idx) => (
-                      <TableRow key={`${match._id}-${result.playerName}-${idx}`}>
-                        <TableCell className="font-medium">{idx + 1}</TableCell>
-                        <TableCell>{result.playerName}</TableCell>
-                        <TableCell>{result.score}</TableCell>
-                        <TableCell className="text-right">
+                      <TableRow key={`${match._id}-${result.playerName}`} className={idx === 0 ? "bg-yellow-50/50 dark:bg-yellow-900/10" : ""}>
+                        <TableCell className="text-center font-medium">
+                          <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs ${idx === 0 ? "bg-yellow-100 text-yellow-700 font-bold" :
+                              idx === 1 ? "bg-slate-100 text-slate-700" :
+                                idx === 2 ? "bg-orange-100 text-orange-700" : "text-slate-500"
+                            }`}>
+                            {idx + 1}
+                          </span>
+                        </TableCell>
+                        <TableCell className="font-medium flex items-center gap-2">
+                          <User className="w-4 h-4 text-slate-400" /> {result.playerName}
+                        </TableCell>
+                        <TableCell className="font-mono text-slate-600">{result.score}</TableCell>
+                        <TableCell className="text-right pr-6">
                           {result.Status === "Eliminated" ? (
-                            <span className="dark:bg-red-500 bg-red-400 text-red-100 px-3 py-1 rounded-xl">
-                              Eliminated
-                            </span>
+                            <Badge variant="destructive" className="bg-red-100 text-red-600 hover:bg-red-100 border-red-200">Eliminated</Badge>
                           ) : (
-                            <span className="dark:bg-green-500 bg-green-400 text-green-100 px-6 py-1 rounded-xl">
-                              Passed
-                            </span>
+                            <Badge className="bg-green-100 text-green-600 hover:bg-green-100 border-green-200">Qualified</Badge>
                           )}
                         </TableCell>
                       </TableRow>

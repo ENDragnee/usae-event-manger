@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Roboto } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider } from "@/components/ThemeProvider";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { Roboto } from "next/font/google"
-import SearchBar from "@/components/searchBar";
-import Link from "next/link";
+import { Providers } from "@/components/providers";
+import Header from "@/components/layout/header";
+import Footer from "@/components/layout/footer";
 
+// Font Configurations
 const roboto = Roboto({
   subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: ["400", "500", "700"],
   style: ["normal", "italic"],
   variable: "--font-roboto",
-})
+});
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -25,8 +24,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Sport Event Manager",
-  description: "A sport management system made by ASCII Tech",
+  title: "USAE Sport Event Manager",
+  description: "A professional sport management system powered by ASCII Tech",
+  icons: {
+    icon: "/favicon.ico", // Ensure you have a favicon
+  },
 };
 
 export default function RootLayout({
@@ -35,25 +37,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased flex flex-col min-h-screen`}
+        className={`${geistSans.variable} ${geistMono.variable} ${roboto.variable} antialiased min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900`}
       >
-        <ThemeProvider>
-        <main className="flex-grow">
-          <header className="w-[90%] flex flex-col justify-between sm:flex-row my-6 mx-auto sm:mb-10 gap-4 sm:gap-0">
-            <Link href={"/"}><h1 className={`text-2xl sm:text-3xl font-bold dark:text-white ${roboto.variable}`}>USAE-EVENTS</h1></Link>
-            <SearchBar />
-            <ThemeToggle />
-          </header>
-          {children}   
-        </main>
-        <footer className="relative bottom-0 left-0 right-0 p-4 border-t border-[#cccccc] dark:border-blue-300 text-center shadow-lg">
-          <p className="text-base font-medium">
-            &copy; ASCII Technologies <span className="text-[#b8860b]">2024</span>
-          </p>
-        </footer>
-        </ThemeProvider>
+        <Providers>
+          <Header />
+          <main className="flex-grow flex flex-col">
+            {children}
+          </main>
+          <Footer />
+        </Providers>
       </body>
     </html>
   );

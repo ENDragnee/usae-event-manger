@@ -1,12 +1,14 @@
 import { useState } from "react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
-import { ImageError } from "next/dist/server/image-optimizer";
+import { Medal } from "lucide-react";
 
-type WeightClass = 
-  | "62kg-f" | "46kg-f" | "67kg-f" | "68kg-m" 
-  | "58kg-m" | "63kg-m" | "74kg-m" | "49kg-f" 
+type WeightClass =
+  | "62kg-f" | "46kg-f" | "67kg-f" | "68kg-m"
+  | "58kg-m" | "63kg-m" | "74kg-m" | "49kg-f"
   | "57kg-f" | "54kg-m" | "53kg-f" | "80kg-m"
 
 type TaekwondoAthlete = {
@@ -82,106 +84,114 @@ const taekwondoData: TaekwondoAthlete[] = [
 
 const TaekwondoTable = () => {
   const [selectedGender, setSelectedGender] = useState<'all' | 'male' | 'female'>('male')
-  const [selectedWeightClass, setSelectedWeightClass] = useState<'all' | WeightClass>('54kg-m')
+  const [selectedWeightClass, setSelectedWeightClass] = useState<'all' | WeightClass>('all')
 
   const filteredAthletes = taekwondoData.filter(athlete => {
     if (selectedGender !== 'all' && athlete.gender !== selectedGender) return false
     if (selectedWeightClass !== 'all' && athlete.weightClass !== selectedWeightClass) return false
     return true
   }).sort((a, b) => {
+    // Sort logic: Weight class first, then ranking
     if (a.weightClass < b.weightClass) return -1
     if (a.weightClass > b.weightClass) return 1
     return a.ranking - b.ranking
   })
+
+  // Group by weight class
+  const groupedAthletes = filteredAthletes.reduce((acc, athlete) => {
+    const key = athlete.weightClass;
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(athlete);
+    return acc;
+  }, {} as Record<string, TaekwondoAthlete[]>);
 
   const weightClasses = {
     female: ["46kg-f", "49kg-f", "53kg-f", "57kg-f", "62kg-f", "67kg-f"],
     male: ["54kg-m", "58kg-m", "63kg-m", "68kg-m", "74kg-m", "80kg-m"]
   }
 
-  const displayWeightClasses = selectedGender === 'all' 
+  const displayWeightClasses = selectedGender === 'all'
     ? [...weightClasses.female, ...weightClasses.male]
     : weightClasses[selectedGender]
 
-  const getRankingColor = (ranking: number) => {
-    switch(ranking) {
-      case 1: return "bg-yellow-100 dark:bg-yellow-600"
-      case 2: return "bg-gray-100 dark:bg-gray-400"
-      case 3: return "bg-orange-100 dark:bg-orange-300"
-      default: return ""
-    }
-  }
-
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex space-x-4">
-        {/* Gender Select */}
-        <Select onValueChange={(value) => setSelectedGender(value as 'all' | 'male' | 'female')} defaultValue="all">
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Select Gender" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All</SelectItem>
-            <SelectItem value="male">Male</SelectItem>
-            <SelectItem value="female">Female</SelectItem>
-          </SelectContent>
-        </Select>
+    <div className="space-y-6">
+      {/* Filters */}
+      <Card className="border-none shadow-sm bg-slate-50 dark:bg-slate-900">
+        <CardContent className="p-4 flex flex-wrap gap-4">
+          <Select onValueChange={(value) => setSelectedGender(value as 'all' | 'male' | 'female')} defaultValue="male">
+            <SelectTrigger className="w-[180px] bg-white dark:bg-slate-800">
+              <SelectValue placeholder="Gender" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Genders</SelectItem>
+              <SelectItem value="male">Male</SelectItem>
+              <SelectItem value="female">Female</SelectItem>
+            </SelectContent>
+          </Select>
 
-        {/* Weight Class Select */}
-        <Select 
-          onValueChange={(value) => setSelectedWeightClass(value as 'all' | WeightClass)} 
-          value={selectedWeightClass}
-        >
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Select Weight Class" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Weight Classes</SelectItem>
-            {displayWeightClasses.map(weightClass => (
-              <SelectItem key={weightClass} value={weightClass}>
-                {weightClass.toUpperCase()}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="space-y-6"> {/* Increased vertical spacing between tables */}
-      {Object.entries(
-        filteredAthletes.reduce((acc, athlete) => {
-          const key = athlete.weightClass;
-          if (!acc[key]) acc[key] = [];
-          acc[key].push(athlete);
-          return acc;
-        }, {} as Record<string, TaekwondoAthlete[]>)
-      ).map(([weightClass, athletes]) => (
-        <div key={weightClass} className="rounded-lg border shadow-sm overflow-hidden"> {/* Added border and rounding */}
-          <div className="bg-gray-50 dark:bg-gray-700 p-2 font-medium"> {/* Header for weight class */}
-            {weightClass.toUpperCase()} Category
-          </div>
-          <Table className="min-w-full">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Weight Class</TableHead>
-                <TableHead>University</TableHead>
-                <TableHead>Ranking</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {athletes.map((athlete) => (
-                <TableRow key={athlete.id}>
-                  <TableCell>{athlete.name}</TableCell>
-                  <TableCell>{athlete.weightClass.toUpperCase()}</TableCell>
-                  <TableCell>{athlete.university}</TableCell>
-                  <TableCell>{athlete.ranking == 1 ? (<Image src="/images/medal.png" alt={"gold medal"} width={30} height={30}/>) : (athlete.ranking === 2 ? (<Image src={"/images/silver.png"} alt={"silver medal"} width={30} height={30}/>) : (<Image src={"/images/bronze.png"} alt={"bronze medal"} width={30} height={30}/>))}</TableCell>
-                </TableRow>
+          <Select
+            onValueChange={(value) => setSelectedWeightClass(value as 'all' | WeightClass)}
+            value={selectedWeightClass}
+          >
+            <SelectTrigger className="w-[180px] bg-white dark:bg-slate-800">
+              <SelectValue placeholder="Weight Class" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Weight Classes</SelectItem>
+              {displayWeightClasses.map(weightClass => (
+                <SelectItem key={weightClass} value={weightClass}>
+                  {weightClass.toUpperCase()}
+                </SelectItem>
               ))}
-            </TableBody>
-          </Table>
-        </div>
-      ))}
-    </div>
+            </SelectContent>
+          </Select>
+        </CardContent>
+      </Card>
+
+      {/* Grid Layout for Weight Classes */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {Object.entries(groupedAthletes).map(([weightClass, athletes]) => (
+          <Card key={weightClass} className="overflow-hidden border-slate-200 shadow-md">
+            <CardHeader className="bg-slate-100 dark:bg-slate-800 border-b py-3">
+              <CardTitle className="text-base font-bold flex justify-between items-center">
+                <span>{weightClass.toUpperCase()}</span>
+                <Badge variant="secondary" className="bg-white">{athletes.length} Athletes</Badge>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="w-[15%] text-center">Rank</TableHead>
+                    <TableHead className="w-[50%]">Name</TableHead>
+                    <TableHead>University</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {athletes.map((athlete) => (
+                    <TableRow key={athlete.id} className="hover:bg-slate-50">
+                      <TableCell className="text-center">
+                        {athlete.ranking === 1 ? (
+                          <div className="flex justify-center"><Image src="/images/medal.png" alt="Gold" width={24} height={24} className="drop-shadow-sm" /></div>
+                        ) : athlete.ranking === 2 ? (
+                          <div className="flex justify-center"><Image src="/images/silver.png" alt="Silver" width={24} height={24} className="drop-shadow-sm" /></div>
+                        ) : athlete.ranking === 3 ? (
+                          <div className="flex justify-center"><Image src="/images/bronze.png" alt="Bronze" width={24} height={24} className="drop-shadow-sm" /></div>
+                        ) : (
+                          <span className="text-slate-400 font-medium">#{athlete.ranking}</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="font-medium">{athlete.name}</TableCell>
+                      <TableCell className="text-slate-500 text-sm">{athlete.university}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   )
 }

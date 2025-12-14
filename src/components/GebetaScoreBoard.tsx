@@ -1,5 +1,7 @@
 import type React from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
+import { Trophy } from "lucide-react"
 
 type GebetaPlayer = {
   id: number
@@ -19,30 +21,41 @@ const gebetaData: GebetaPlayer[] = [
 
 const GebetaScoreBoard: React.FC = () => {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Name</TableHead>
-          <TableHead>Wins</TableHead>
-          <TableHead>Losses</TableHead>
-          <TableHead>Seeds</TableHead>
-          <TableHead>Points</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {gebetaData.map((player) => (
-          <TableRow key={player.id}>
-            <TableCell>{player.name}</TableCell>
-            <TableCell>{player.wins}</TableCell>
-            <TableCell>{player.losses}</TableCell>
-            <TableCell>{player.seeds}</TableCell>
-            <TableCell>{player.points}</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <Card className="border-none shadow-md overflow-hidden">
+      <CardHeader className="bg-gradient-to-r from-amber-700 to-amber-900 text-white">
+        <CardTitle className="flex items-center gap-2">
+          <div className="p-2 bg-white/20 rounded-lg"><Trophy className="w-5 h-5 text-amber-100" /></div>
+          Gebeta Standings
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="p-0">
+        <Table>
+          <TableHeader className="bg-slate-50">
+            <TableRow>
+              <TableHead className="w-[100px] text-center">Rank</TableHead>
+              <TableHead>Player Name</TableHead>
+              <TableHead className="text-center">Wins</TableHead>
+              <TableHead className="text-center">Losses</TableHead>
+              <TableHead className="text-center">Seeds Captured</TableHead>
+              <TableHead className="text-center font-bold">Points</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {gebetaData.map((player, index) => (
+              <TableRow key={player.id} className={index === 0 ? "bg-amber-50/50" : ""}>
+                <TableCell className="text-center font-medium text-slate-500">#{index + 1}</TableCell>
+                <TableCell className="font-medium text-slate-800 dark:text-slate-200">{player.name}</TableCell>
+                <TableCell className="text-center text-green-600">{player.wins}</TableCell>
+                <TableCell className="text-center text-red-500">{player.losses}</TableCell>
+                <TableCell className="text-center text-slate-600">{player.seeds}</TableCell>
+                <TableCell className="text-center font-bold text-lg">{player.points}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
   )
 }
 
 export default GebetaScoreBoard
-
